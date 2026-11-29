@@ -76,11 +76,29 @@ function makeSession(key: string): QuizSession {
 }
 
 /* ---------- status jawaban per soal ---------- */
+/* nilai 0..1: PGK dijawab sebagian tetap mendapat poin sebagian (benar-salah)/total-benar */
+export function creditQ(q: Question, ans: string | undefined): number {
+  if (!ans) return 0;
+  if (q.type !== 'multi') return ans === q.correct ? 1 : 0;
+  const picks = ans.split(',').filter(Boolean);
+  if (!picks.length) return 0;
+  const corr = q.correct.split(',');
+  const b = picks.filter(p => corr.includes(p)).length;
+  const w = picks.length - b;
+  return Math.max(0, (b - w) / corr.length);
+}
 export function isRightQ(q: Question, ans: string | undefined) { if (!ans) return false; return q.type === 'multi' ? normSet(ans) === normSet(q.correct) : ans === q.correct }
 function score(s: QuizSession) {
-  let correct = 0, blank = 0;
-  for (const id of s.order) { if (!s.answers[id]) blank++; else if (isRightQ(Q_MAP.get(id)!, s.answers[id])) correct++ }
-  return { correct, blank, wrong: s.order.length - correct - blank, total: s.order.length, value: Math.round(correct / s.order.length * 100) };
+  let correct = 0, partial = 0, blank = 0, sum = 0;
+  for (const id of s.order) {
+    const a = s.answers[id];
+    if (!a) { blank++; continue; }
+    const c = creditQ(Q_MAP.get(id)!, a);
+    sum += c;
+    if (c >= 1) correct++; else if (c > 0) partial++;
+  }
+  const wrong = s.order.length - correct - partial - blank;
+  return { correct, partial, blank, wrong, total: s.order.length, value: Math.round(sum / s.order.length * 100) };
 }
 export function savedGrade(key: string): number | null {
   const s = state.sessions[key]; if (!s?.submitted) return null;
@@ -129,7 +147,8 @@ function dots() {
     const a = S!.s.answers[id];
     const q = Q_MAP.get(id)!;
     const done = !!a && (q.type !== 'multi' || (S!.s.checked?.includes(id) ?? false));
-    const cls = i === S!.s.i ? 'cur' : !done ? '' : isRightQ(q, a) ? 'ok' : 'no';
+    const c = done ? creditQ(q, a) : 0;
+    const cls = i === S!.s.i ? 'cur' : !done ? '' : c >= 1 ? 'ok' : c > 0 ? 'mid' : 'no';
     return `<button class="${cls}" data-act="qz-go" data-i="${i}" aria-label="Soal ${i + 1}">${i + 1}</button>`;
   }).join(''), { label: 'Nomor soal', controls: false })}</div>`;
 }
@@ -158,7 +177,7 @@ function feedback(q: Question) {
   const correctIds = (q.type === 'multi' ? q.correct.split(',') : [q.correct]);
   const opts = S!.s.options[q.id];
   const ans = correctIds.map(cid => `${letter(opts.indexOf(cid), q.type || 'single')}. ${q.options.find(o => o.id === cid)?.text ?? ''}`).join(correctIds.length > 1 ? '  dan  ' : '');
-  return `<div class="fb ${ok ? 'ok' : 'no'}" role="status"><span class="fi">${icon(ok ? 'check' : 'x')}</span><div><b>${ok ? 'Jawabanmu benar' : `Kurang tepat. Jawaban: ${esc(ans)}`}</b><p>${esc(plain(q.explanation ?? ''))}</p></div></div>`;
+  return `<div class="fb ${ok ? 'ok' : 'no'}" role="status"><span class="fi">${icon(ok ? 'check' : 'x')}</span><div><b>${ok ? 'Jawabanmu benar' : creditQ(q, a) > 0 ? `Sebagian benar. Jawaban lengkap: ${esc(ans)}` : `Kurang tepat. Jawaban: ${esc(ans)}`}</b><p>${esc(plain(q.explanation ?? ''))}</p></div></div>`;
 }
 
 function draw() {
@@ -198,12 +217,13 @@ function result(root: HTMLElement) {
   root.innerHTML = `<div class="qz-result">
     <div class="score" style="--p:${val};--tone:${tone}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="fg" pathLength="100" style="stroke-dasharray:${val} 100"/></svg><div><b>${val}</b><span>nilai</span></div></div>
     <h2>${msg[0]}</h2><p>${msg[1]}</p>
-    <div class="qz-stats"><div><b style="color:var(--c-green)">${r.correct}</b><span>Benar</span></div><div><b style="color:var(--c-red)">${r.wrong}</b><span>Salah</span></div><div><b>${r.blank}</b><span>Kosong</span></div></div>
+    <div class="qz-stats"><div><b style="color:var(--c-green)">${r.correct}</b><span>Benar</span></div>${r.partial ? `<div><b style="color:var(--c-amber)">${r.partial}</b><span>Sebagian</span></div>` : ''}<div><b style="color:var(--c-red)">${r.wrong}</b><span>Salah</span></div><div><b>${r.blank}</b><span>Kosong</span></div></div>
     <div class="row-c"><button class="btn btn-primary" data-act="qz-again">${icon('repeat')} Ulangi</button><button class="btn btn-ghost" data-act="qz-review">${icon('list')} Lihat pembahasan</button></div>
     <div class="review" id="review" hidden>${s.order.map((id, i) => {
       const q = Q_MAP.get(id)!; const a = s.answers[id];
-      const v = !a ? null : isRightQ(q, a) ? 1 : 0;
-      const cls = v === 1 ? 'ok' : v === 0 ? 'no' : 'none';
+      const c = a ? creditQ(q, a) : 0;
+      const v = !a ? null : c >= 1 ? 1 : 0;
+      const cls = !a ? 'none' : c >= 1 ? 'ok' : c > 0 ? 'mid' : 'no';
       const correctIds = (q.type === 'multi' ? q.correct.split(',') : [q.correct]);
       const opts = s.options[id];
       const right = correctIds.map(cid => `${letter(opts.indexOf(cid), q.type || 'single')}. ${q.options.find(o => o.id === cid)?.text ?? ''}`).join(correctIds.length > 1 ? '  dan  ' : '');

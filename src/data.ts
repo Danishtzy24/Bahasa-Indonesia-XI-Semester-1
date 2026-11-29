@@ -30,7 +30,10 @@ export const Q_MAP = new Map(COURSE.questions.map(q => [q.id, q]));
 export const QGROUPS = [...new Set(COURSE.questions.map(q => q.group))].sort((a, b) => a - b);
 
 /* ---------- teks ---------- */
-export const strip = (s: string) => String(s ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+export const strip = (s: string) => String(s ?? '')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&(?:#39|apos);/g, "'")
+  .replace(/\s+/g, ' ').trim();
 export const plainIntro = (c: Chapter) => {
   const t = strip(c.intro) || (c.example ? `Contoh khas: ${strip(c.example)}` : strip(c.subtitle));
   return t.charAt(0).toUpperCase() + t.slice(1);

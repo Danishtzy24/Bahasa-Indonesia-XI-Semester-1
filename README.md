@@ -1,30 +1,19 @@
-# Pendidikan Agama Islam — Kelas XI · Semester 1
+# Bahasa Indonesia — Kelas XI · Semester 1
 
-Website materi Pendidikan Agama Islam untuk kelas XI dengan tampilan baru: setiap bab punya peta bab (alur + istilah kunci), materi lengkap dengan peta konsep dan contoh sehari-hari, serta latihan berpembahasan.
+Website materi Bahasa Indonesia kelas XI semester ganjil: 6 bab, 37 topik, dan 145 soal berpembahasan. Fitur: peta bab per topik, materi satu kolom dengan tabel perbandingan dan kuis mini interaktif, kotak jebakan soal, cek pemahaman, latihan per bab & campuran, pencarian Ctrl+K, mode gelap, dan navigasi bawah di ponsel.
 
-## Isi
-- 10 bab, 51 topik, 60 soal (pilihan ganda + PGK).
-- Latihan campuran: 10 soal acak, satu dari setiap bab.
-- Jawaban latihan dan nilai tersimpan otomatis di perangkat (localStorage).
-- Pencarian topik/istilah (Ctrl+K), tema terang/gelap, ukuran teks kecil/sedang/besar.
+## Materi
 
-## Struktur halaman
-- `#/` — beranda: daftar 10 bab + alat belajar.
-- `#/bab/N` — peta bab: inti tiap topik + istilah kunci.
-- `#/bab/N/materi[/id-topik]` — materi lengkap per topik, daftar isi di kiri (desktop) atau lembar bawah (ponsel).
-- `#/bab/N/latihan` — latihan bab.
-- `#/latihan` — latihan campuran.
+Teks argumentasi, prosedur, berita, cerpen & cerita sejarah, unsur intrinsik & ekstrinsik, kaidah kebahasaan.
 
 ## Menjalankan
-```
+
+```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # hasil di dist/
+npm run dev      # pengembangan
+npm run build    # produksi ke dist/
 ```
 
-## Catatan soal
-- Soal dan pilihan diacak setiap percobaan baru.
-- Soal PGK (pilih semua jawaban yang benar) diperiksa setelah tombol "Periksa jawaban" ditekan.
-- Pesan konfirmasi memakai dialog bawaan browser.
+Konten materi ada di `src/content.ts`; data pertemuan (judul pendek, ikon, warna) di `src/data.ts`.
 
-Materi mengikuti buku teks PAI XI (Kementerian Agama RI). by Danishtzy24
+By Danishtzy24
